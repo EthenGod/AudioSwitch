@@ -34,37 +34,60 @@
 - 空闲后台依靠 Core Audio 事件，不轮询设备或 Dolby。事件合并约 150 ms，游戏模式保持相同响应速度，从首条事件起算，连续事件不能无限推迟处理。
 - 现有 WinForms 中文界面沿用 `Palette` / `FlatAction`；新前端使用独立主题与组件。提示要说明可执行的操作。不要把调试协议、RPC 编号或内部实现细节放到普通使用流程里。
 
+## 项目目录树
+
+从仓库根目录运行 `git ls-tree -d -r --name-only HEAD` 可核对当前提交的目录。下图只展开到有助定位的层级，文件入口见下方代码地图。
+
+```text
+.
+├── assets/                    Windows 应用图标
+├── docs/                      用户指南
+│   ├── zh-CN/
+│   ├── en/
+│   └── ja/
+├── frontend/                  前端工程、桌面构建脚本和验收记录
+│   ├── licenses/              前端及桌面组件的第三方许可
+│   ├── public/                网页静态资源
+│   ├── scripts/               预览构建、语言检查和桌面验证脚本
+│   ├── src/                   React 面板、提示窗口及同目录的组件测试
+│   │   ├── appearance/        风格定义和外观过渡
+│   │   ├── components/       页面组件
+│   │   │   └── ui/           按钮、选择框等基础控件
+│   │   ├── data/             桌面、浏览器和模拟数据接口
+│   │   ├── i18n/             前端语言匹配与切换
+│   │   ├── lib/              共用工具函数
+│   │   └── test/             测试环境、后台样例及权限检查
+│   └── src-tauri/             Tauri 桌面工程
+│       ├── capabilities/      各窗口获准使用的命令
+│       ├── permissions/       命令权限定义
+│       └── src/               Rust 窗口、浏览器服务及后台通信
+├── locales/                   共用语言清单、词条和翻译贡献指南
+├── releases/                  发行约定、说明模板、各版说明和交付记录
+├── src/                       C# 托盘后台、音频控制及原生窗口
+├── tests/                     C# 回归测试与验证用宿主
+└── vendor/
+    └── svcl/                  随程序分发的 SVCL 工具和说明
+```
+
 ## 代码地图
 
-| 文件 | 负责内容 |
+| 要找的功能 | 从哪里看 |
 | --- | --- |
-| `src/TrayHost.cs` | 后台生命周期、IPC 请求、音频事件、配置、自动应用与提示 |
-| `src/Models.cs` | IPC 数据模型、偏好、设备变化跟踪器 |
-| `src/DeviceAutomation.cs`、`DevicePriority.cs` | 白名单、优先级和自动选择的纯逻辑 |
-| `src/DeviceSelection.cs`、`DeviceProfiles.cs` | 默认设备切换、预设应用、失败恢复 |
-| `src/AudioInterop.cs`、`SpatialAudio.cs` | Core Audio / COM、Windows 空间音效和 SVCL |
-| `src/DolbyProfiles.cs` | Dolby 参数校验、捕获、事务与恢复 |
-| `src/DolbyWorker.cs`、`DolbyNative.cs` | 可取消任务队列、独立进程、固定版本的 DAX RPC 适配 |
-| `src/PreferenceStore.cs`、`Ipc.cs` | 统一配置／备份、当前用户与会话隔离的命名管道 |
-| `src/DeviceAliasCache.cs` | 本机设备名补全历史，独立于可导出的配置 |
-| `src/Dashboard.cs`、`DevicePrompt.cs`、`*Dialog.cs`、`DolbyEditor.cs` | 面板、提示、设备设置、排序及 Dolby 编辑器 |
-| `tests/Tests.cs` | 无外部测试框架的回归测试、界面渲染和可选实机验证 |
-| `tests/RuntimeEfficiencyTests.cs` | 通信大小边界、设备事件合并及只读性能对照 |
-| `frontend/src/App.tsx`、`components/`、`styles.css` | React 页面、共用控件、主题及动画 |
-| `frontend/src/appearance/`、`useAppearance.ts` | 风格注册表、语义变量和可中断的外观过渡；风格独立于深浅色 |
-| `locales/`、`frontend/src/i18n/`、`src/Localization.cs`、`frontend/src-tauri/src/localization.rs` | 共用语言词条、系统语言匹配与运行时切换；贡献入口为 `locales/CONTRIBUTING.md` |
-| `frontend/scripts/locales.mjs`、`tests/LocalizationTests.cs` | 语言注册、词条与占位符检查、配置及原生翻译回归 |
-| `README*.md`、`docs/zh-CN/`、`docs/en/`、`docs/ja/` | 面向用户的三语入口与使用指南；配置实现细节仍在 `CONFIGURATION.md` |
-| `src/PopupTheme.cs` | 原生托盘与报错窗口配色；未适配的风格回退经典 |
-| `frontend/src/components/ScrollSurface.tsx`、`UpgradeScroll.tsx` | 主面板及抽屉滚动、滚动条动画和内容居中 |
-| `frontend/src/data/`、`frontend/src-tauri/` | 前端数据接口、模拟数据及桌面通信 |
-| `frontend/src-tauri/build.rs`、`capabilities/`、`permissions/` | 原生命令与窗口权限；新增命令需同步注册和授权 |
-| `frontend/src/PromptApp.tsx`、`frontend/src-tauri/src/prompt_layout.rs` | 右下角设备提示、操作预览和固定底边的窗口缩放 |
-| `src/FrontendWindows.cs`、`frontend/src/data/browser.ts`、`frontend/src-tauri/src/browser.rs` | 托盘面板启动、本机浏览器连接及退出清理 |
-| `src/MessageForm.cs`、`src/NoticeDialog.cs`、`frontend/src/useAppearance.ts` | 独立报错窗口、系统应用颜色和面板外观 |
-| `src/TrayPopup.cs`、`src/TrayMenuModel.cs`、`src/TrayArt.cs`、`src/GameModeMenu.cs` | 托盘快捷窗口、独立界面线程、命令快照、图标和开关 |
-| `src/GameModeScheduling.cs`、`src/DeviceEventBatch.cs` | 游戏模式后台优先级、效率调度及有界设备事件合并 |
-| `frontend/src/preview.tsx`、`frontend/scripts/build-preview.mjs` | 仅用模拟数据的单文件 HTML 预览 |
+| 后台启动与托盘 | [Program.cs](src/Program.cs) 按启动参数进入托盘、原生窗口或辅助进程。[TrayHost.cs](src/TrayHost.cs) 接收 IPC 请求和音频事件，协调自动应用与提示。 |
+| 后台通信与状态 | [Ipc.cs](src/Ipc.cs) 管理当前用户及会话的命名管道。[Models.cs](src/Models.cs) 定义请求、回复、偏好和设备变化跟踪器。 |
+| 设备接入与默认选择 | [DeviceAutomation.cs](src/DeviceAutomation.cs) 处理白名单接入规则，[DevicePriority.cs](src/DevicePriority.cs) 计算输入和输出优先级，[DeviceEventBatch.cs](src/DeviceEventBatch.cs) 合并设备事件。 |
+| 切换设备与应用预设 | [DeviceSelection.cs](src/DeviceSelection.cs) 按角色切换默认设备，[DeviceProfiles.cs](src/DeviceProfiles.cs) 应用预设并处理失败恢复。底层设备操作见 [AudioInterop.cs](src/AudioInterop.cs)，Windows 空间音效见 [SpatialAudio.cs](src/SpatialAudio.cs)。 |
+| Dolby | [DolbyProfiles.cs](src/DolbyProfiles.cs) 校验、捕获、应用和恢复参数。[DolbyWorker.cs](src/DolbyWorker.cs) 管理队列、取消及辅助进程，[DolbyNative.cs](src/DolbyNative.cs) 对接固定版本的 DAX 组件。 |
+| 配置与设备名称 | [PreferenceStore.cs](src/PreferenceStore.cs) 负责配置校验、保存与备份，格式见 [配置说明](CONFIGURATION.md)。[DeviceAliasCache.cs](src/DeviceAliasCache.cs) 单独保存本机设备名补全历史。 |
+| 托盘菜单与游戏模式 | [TrayPopup.cs](src/TrayPopup.cs) 管理快捷窗口及界面线程，[TrayMenuModel.cs](src/TrayMenuModel.cs) 生成菜单命令，[TrayArt.cs](src/TrayArt.cs) 绘制图标。[GameModeMenu.cs](src/GameModeMenu.cs) 定义开关，[GameModeScheduling.cs](src/GameModeScheduling.cs) 调整后台调度。 |
+| WinForms 界面 | [Dashboard.cs](src/Dashboard.cs) 和 [DevicePrompt.cs](src/DevicePrompt.cs) 是原生面板和提示。设备设置、排序及 Dolby 编辑分别见 [DeviceSettingsDialog.cs](src/DeviceSettingsDialog.cs)、[DevicePriorityDialog.cs](src/DevicePriorityDialog.cs) 和 [DolbyEditor.cs](src/DolbyEditor.cs)。原生提示与配色见 [NoticeDialog.cs](src/NoticeDialog.cs)、[MessageForm.cs](src/MessageForm.cs) 和 [PopupTheme.cs](src/PopupTheme.cs)。 |
+| 桌面面板与设备提示 | [FrontendWindows.cs](src/FrontendWindows.cs) 选择并管理界面进程。[main.tsx](frontend/src/main.tsx) 按运行环境选择数据接口，挂载[主面板](frontend/src/App.tsx)或[提示窗口](frontend/src/PromptApp.tsx)。提示窗口固定底边的缩放见 [prompt_layout.rs](frontend/src-tauri/src/prompt_layout.rs)。 |
+| 桌面命令与权限 | 从 [desktop.ts](frontend/src/data/desktop.ts) 跟到 [main.rs](frontend/src-tauri/src/main.rs) 注册的命令，再经 [pipe.rs](frontend/src-tauri/src/pipe.rs) 与后台通信。新增命令同时核对 [build.rs](frontend/src-tauri/build.rs) 的命令清单、[命令权限](frontend/src-tauri/permissions/)和[窗口授权](frontend/src-tauri/capabilities/)。 |
+| 浏览器面板与离线预览 | [BrowserPanel.tsx](frontend/src/BrowserPanel.tsx) 使用 [browser.ts](frontend/src/data/browser.ts) 连接[本机浏览器服务](frontend/src-tauri/src/browser.rs)。单文件 HTML 由 [build-preview.mjs](frontend/scripts/build-preview.mjs) 构建，[preview.tsx](frontend/src/preview.tsx) 使用模拟数据。 |
+| 面板外观与滚动 | [useAppearance.ts](frontend/src/useAppearance.ts) 结合[风格定义与过渡](frontend/src/appearance/)应用外观，页面样式见 [styles.css](frontend/src/styles.css)。[ScrollSurface.tsx](frontend/src/components/ScrollSurface.tsx) 提供滚动容器，[UpgradeScroll.tsx](frontend/src/components/UpgradeScroll.tsx) 将其用于抽屉内容。 |
+| 翻译与用户指南 | 从[翻译贡献指南](locales/CONTRIBUTING.md)维护共用词条，三端实现见 [React](frontend/src/i18n/)、[C#](src/Localization.cs) 和 [Rust](frontend/src-tauri/src/localization.rs)。[locales.mjs](frontend/scripts/locales.mjs) 检查词条与占位符，[LocalizationTests.cs](tests/LocalizationTests.cs) 覆盖原生翻译和配置。用户入口为[中文](README.md)、[英文](README.en.md)和[日文](README.ja.md) README，详细指南在 [docs/](docs/)。 |
+| 构建与测试 | [build.ps1](build.ps1) 编译 C# 后台，加 `-Test` 时运行 [Tests.cs](tests/Tests.cs) 的测试入口。[RuntimeEfficiencyTests.cs](tests/RuntimeEfficiencyTests.cs) 覆盖通信大小、事件合并及只读性能对照。前端构建、类型检查与测试命令见 [package.json](frontend/package.json)。 |
+| 发行打包 | [release.ps1](release.ps1) 调用 [desktop-release.ps1](frontend/desktop-release.ps1) 准备发行附件，单 EXE 便捷展开版的入口是 [DesktopBootstrap.cs](src/DesktopBootstrap.cs)。打包步骤与附件要求见[发行约定](releases/README.md)。 |
 
 ## 必须保留的行为
 
